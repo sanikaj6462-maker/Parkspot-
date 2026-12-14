@@ -1,0 +1,1050 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ParkSpot – Smart Parking Management & Real-Time Booking System</title>
+  <meta name="description"
+    content="ParkSpot helps you quickly find nearby parking spaces, see real-time prices, check availability, and reserve your spot in seconds." />
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap"
+    rel="stylesheet" />
+
+  <!-- Leaflet Map CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+
+  <!-- App Stylesheet -->
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+
+<body>
+  <div id="app">
+
+    <!-- =============================================
+       1. HOME SCREEN
+  ============================================= -->
+    <div id="home-screen" class="screen active">
+      <header class="app-header">
+        <div class="logo" onclick="navigateTo('home')">
+          <div class="logo-icon">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z" stroke="white"
+                stroke-width="2" fill="rgba(255,255,255,0.2)" />
+              <circle cx="12" cy="9" r="2.5" fill="white" />
+            </svg>
+          </div>
+          <span class="logo-text">Park<span>Spot</span></span>
+        </div>
+        <div style="display:flex;gap:10px;align-items:center;">
+          <div class="notif-badge" onclick="showToast('🔔 No new notifications')">
+            <svg viewBox="0 0 24 24">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0" stroke-linecap="round"
+                stroke-linejoin="round" />
+            </svg>
+          </div>
+          <div class="header-avatar" onclick="auth.isLoggedIn() ? navigateTo('profile') : auth.openAuthModal()">AR</div>
+        </div>
+      </header>
+
+      <div class="hero">
+        <div class="hero-greeting">Good afternoon, Alex 👋</div>
+        <h1 class="hero-title">Find your perfect<br><span>parking spot</span></h1>
+
+        <!-- Live Search Bar -->
+        <div class="search-bar">
+          <svg viewBox="0 0 24 24">
+            <circle cx="11" cy="11" r="8" />
+            <path d="m21 21-4.35-4.35" stroke-linecap="round" />
+          </svg>
+          <input id="search-input" type="text" placeholder="Search location, area, or parking name…" />
+          <button class="filter-btn" onclick="navigateTo('explore')">
+            <svg viewBox="0 0 24 24">
+              <line x1="8" y1="6" x2="21" y2="6" />
+              <line x1="8" y1="12" x2="21" y2="12" />
+              <line x1="8" y1="18" x2="21" y2="18" />
+              <line x1="3" y1="6" x2="3.01" y2="6" />
+              <line x1="3" y1="12" x2="3.01" y2="12" />
+              <line x1="3" y1="18" x2="3.01" y2="18" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Location Chip with Geo-locate -->
+        <div class="location-chip" onclick="parkMap.locateUser()">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+          </svg>
+          <span id="location-chip-text">Your location</span>
+        </div>
+      </div>
+
+      <!-- Leaflet Real Map Container -->
+      <div class="map-container">
+        <div id="home-leaflet-map"></div>
+        <div class="map-overlay-btn" onclick="navigateTo('explore')">
+          <svg viewBox="0 0 24 24">
+            <path d="M3 12a9 9 0 1 0 18 0 9 9 0 0 0-18 0M12 2v2M12 20v2M2 12h2M20 12h2" stroke-linecap="round" />
+          </svg>
+          Expand Map
+        </div>
+      </div>
+
+      <!-- Filter Chips -->
+      <div class="filter-chips">
+        <div class="chip active" onclick="app.toggleFilterChip(this, 'All')">All</div>
+        <div class="chip" onclick="app.toggleFilterChip(this, 'Covered Parking')">
+          <svg viewBox="0 0 24 24">
+            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+          </svg>
+          Covered
+        </div>
+        <div class="chip" onclick="app.toggleFilterChip(this, 'EV Charging')">
+          <svg viewBox="0 0 24 24">
+            <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          EV Charging
+        </div>
+        <div class="chip" onclick="app.toggleFilterChip(this, 'CCTV Surveillance')">
+          <svg viewBox="0 0 24 24">
+            <rect x="2" y="3" width="20" height="14" rx="2" />
+            <line x1="8" y1="21" x2="16" y2="21" />
+            <line x1="12" y1="17" x2="12" y2="21" />
+          </svg>
+          CCTV
+        </div>
+        <div class="chip" onclick="app.toggleFilterChip(this, 'Security Guard')">
+          <svg viewBox="0 0 24 24">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+          </svg>
+          Secure
+        </div>
+      </div>
+
+      <!-- Section: Nearby Spots -->
+      <div class="section-header">
+        <div class="section-title">⚡ Nearby Spots</div>
+        <span class="section-link" onclick="navigateTo('explore')">See all</span>
+      </div>
+      <div class="cards-scroll" id="home-horizontal-scroll">
+        <div class="empty-state">
+          <div class="loading-spinner"></div>
+        </div>
+      </div>
+
+      <div style="height:16px"></div>
+
+      <!-- Promo Banner -->
+      <div class="promo-banner" onclick="showToast('🎉 Promo code PARK20 active on all bookings!')">
+        <div class="promo-icon">🎁</div>
+        <div>
+          <div class="promo-label">Welcome offer</div>
+          <div class="promo-title">20% off all parking reservations!</div>
+          <div class="promo-sub">Use promo: <strong>PARK20</strong> · Auto-applied at checkout</div>
+        </div>
+        <div class="promo-arrow"><svg viewBox="0 0 24 24">
+            <polyline points="9 18 15 12 9 6" />
+          </svg></div>
+      </div>
+
+      <!-- Section: All Nearby List -->
+      <div class="section-header">
+        <div class="section-title">🏢 All Locations</div>
+        <span class="section-link" onclick="app.loadHomeData()">Refresh ↻</span>
+      </div>
+      <div class="cards-grid" id="home-vertical-grid">
+        <div class="empty-state">
+          <div class="loading-spinner"></div>
+        </div>
+      </div>
+      <div style="height:16px"></div>
+    </div>
+
+    <!-- =============================================
+       2. EXPLORE SCREEN
+  ============================================= -->
+    <div id="explore-screen" class="screen">
+      <div class="hero" style="padding-top:48px;">
+        <div class="hero-title" style="font-size:24px;margin-bottom:4px;">Explore Parking</div>
+        <div style="font-size:13px;color:var(--text-secondary);margin-bottom:16px;">Find and reserve the best spots
+          across Bengaluru</div>
+
+        <div style="display:flex;gap:10px;">
+          <div class="search-bar" style="flex:1;margin-bottom:0;">
+            <svg viewBox="0 0 24 24">
+              <circle cx="11" cy="11" r="8" />
+              <path d="m21 21-4.35-4.35" stroke-linecap="round" />
+            </svg>
+            <input id="explore-search-input" type="text" placeholder="Search any area or locality…" />
+          </div>
+          <button class="filter-btn" style="width:48px;height:48px;border-radius:12px;" onclick="parkMap.locateUser()">
+            <svg viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Full Map View -->
+      <div class="map-container" style="height:230px;">
+        <div id="explore-leaflet-map"></div>
+      </div>
+
+      <!-- Sorting Chips -->
+      <div class="filter-chips">
+        <div class="chip active" onclick="app.loadExploreData('', 'distance')">Distance ↕</div>
+        <div class="chip" onclick="app.loadExploreData('', 'price_asc')">Price (Low to High)</div>
+        <div class="chip" onclick="app.loadExploreData('', 'rating_desc')">Top Rated ⭐</div>
+        <div class="chip" onclick="app.loadExploreData('', 'spaces_desc')">Most Spaces</div>
+      </div>
+
+      <div class="section-header">
+        <div class="section-title" id="explore-spots-count">Parking Spots</div>
+        <span class="section-link" onclick="app.loadExploreData()">Reset Filters</span>
+      </div>
+
+      <div class="cards-grid" id="explore-cards-grid" style="margin-bottom:20px;">
+        <div class="empty-state">
+          <div class="loading-spinner"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =============================================
+       3. PARKING DETAIL SCREEN
+  ============================================= -->
+    <div id="detail-screen" class="screen">
+      <div class="detail-hero">
+        <div class="detail-back-btn" onclick="goBack()">
+          <svg viewBox="0 0 24 24">
+            <polyline points="15 18 9 12 15 6" />
+          </svg>
+        </div>
+        <div class="detail-fav-btn" id="detail-fav-btn" onclick="app.toggleFavourite()">
+          <svg viewBox="0 0 24 24">
+            <path
+              d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+          </svg>
+        </div>
+        <div class="detail-share-btn" onclick="showToast('📤 Parking spot link copied to clipboard!')">
+          <svg viewBox="0 0 24 24">
+            <circle cx="18" cy="5" r="3" />
+            <circle cx="6" cy="12" r="3" />
+            <circle cx="18" cy="19" r="3" />
+            <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
+            <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+          </svg>
+        </div>
+        <img id="detail-img" src="assets/images/parking_aerial.jpg" alt="Parking" />
+        <div class="detail-hero-overlay"></div>
+        <div class="detail-badge-hero">
+          <div id="detail-avail-badge" class="badge badge-green">● Available</div>
+        </div>
+      </div>
+
+      <div class="detail-body">
+        <div class="detail-name" id="detail-name">Forum Mall Parking</div>
+        <div class="detail-addr-row">
+          <svg viewBox="0 0 24 24">
+            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+            <circle cx="12" cy="10" r="3" />
+          </svg>
+          <span id="detail-addr">Hosur Rd, Koramangala, Bengaluru</span>
+        </div>
+
+        <!-- Stats Grid -->
+        <div class="stats-row">
+          <div class="stat-card">
+            <div class="stat-value" id="detail-price">₹25</div>
+            <div class="stat-label">Per Hour</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="detail-spaces">12</div>
+            <div class="stat-label">Available</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="detail-rating">4.8</div>
+            <div class="stat-label">Rating</div>
+          </div>
+        </div>
+
+        <!-- Hours & Distance -->
+        <div style="display:flex;gap:10px;margin-bottom:20px;">
+          <div
+            style="flex:1;background:var(--surface-1);border:1px solid var(--card-border);border-radius:12px;padding:12px;display:flex;align-items:center;gap:10px;">
+            <div class="facility-icon"><svg viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="10" />
+                <polyline points="12 6 12 12 16 14" />
+              </svg></div>
+            <div>
+              <div style="font-size:13px;font-weight:700;" id="detail-hours">24/7 Open</div>
+              <div style="font-size:10px;color:var(--text-muted);">Working Hours</div>
+            </div>
+          </div>
+          <div
+            style="flex:1;background:var(--surface-1);border:1px solid var(--card-border);border-radius:12px;padding:12px;display:flex;align-items:center;gap:10px;">
+            <div class="facility-icon"><svg viewBox="0 0 24 24">
+                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+                <circle cx="12" cy="10" r="3" />
+              </svg></div>
+            <div>
+              <div style="font-size:13px;font-weight:700;" id="detail-dist">0.3 km</div>
+              <div style="font-size:10px;color:var(--text-muted);">Distance</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Price Card -->
+        <div class="price-row">
+          <div>
+            <div class="price-label">Price per hour</div>
+            <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">Free cancellation within 30 min</div>
+          </div>
+          <div class="price-big" id="detail-price-big">₹25<span>/hr</span></div>
+        </div>
+
+        <!-- Facilities Grid -->
+        <div class="section-title" style="margin-bottom:12px;">Facilities &amp; Amenities</div>
+        <div class="facilities-grid" id="detail-facilities"></div>
+
+        <!-- Reviews Section -->
+        <div class="section-header" style="padding:0;margin-bottom:12px;">
+          <div class="section-title">Verified Customer Reviews</div>
+        </div>
+        <div
+          style="background:var(--surface-1);border:1px solid var(--card-border);border-radius:var(--radius-md);padding:14px;margin-bottom:20px;"
+          id="detail-reviews-list">
+        </div>
+      </div>
+
+      <!-- Sticky Reserve CTA -->
+      <div class="sticky-cta">
+        <button class="btn-primary" id="reserve-btn" onclick="app.openBooking()">
+          <svg viewBox="0 0 24 24">
+            <path d="M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"
+              stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          Reserve Parking Spot
+        </button>
+      </div>
+    </div>
+
+    <!-- =============================================
+       4. BOOKING SCREEN
+  ============================================= -->
+    <div id="booking-screen" class="screen">
+      <div class="booking-header">
+        <div class="back-btn" onclick="goBack()"><svg viewBox="0 0 24 24">
+            <polyline points="15 18 9 12 15 6" />
+          </svg></div>
+        <div>
+          <div class="booking-title">Reserve Parking</div>
+          <div style="font-size:12px;color:var(--text-secondary);" id="booking-park-name">Forum Mall Parking</div>
+        </div>
+      </div>
+
+      <!-- Vehicle Type -->
+      <div class="booking-section">
+        <div class="booking-section-title">Vehicle Type</div>
+        <div class="vehicle-options">
+          <div class="vehicle-opt active" id="veh-car" onclick="app.selectVehicle('car')">
+            <svg viewBox="0 0 24 24">
+              <path
+                d="M5 17H3a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v9a2 2 0 0 1-2 2h-2M16 17H8m-1.5 2a1.5 1.5 0 1 0 3 0 1.5 1.5 0 0 0-3 0M15.5 19a1.5 1.5 0 1 0 3 0 1.5 1.5 0 0 0-3 0"
+                stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            Car
+          </div>
+          <div class="vehicle-opt" id="veh-bike" onclick="app.selectVehicle('bike')">
+            <svg viewBox="0 0 24 24">
+              <circle cx="5.5" cy="17.5" r="3.5" />
+              <circle cx="18.5" cy="17.5" r="3.5" />
+              <path d="M15 6h-4l-1 5H7l-1.5 3M15 6l2 5h-4.5" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            Bike
+          </div>
+          <div class="vehicle-opt" id="veh-truck" onclick="app.selectVehicle('truck')">
+            <svg viewBox="0 0 24 24">
+              <rect x="1" y="3" width="15" height="13" />
+              <path
+                d="M16 8h4l3 3v5h-7V8zM5.5 21a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM18.5 21a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z"
+                stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            SUV / Van
+          </div>
+        </div>
+      </div>
+
+      <!-- Vehicle Number -->
+      <div class="booking-section">
+        <div class="booking-section-title">Vehicle Registration Number</div>
+        <input type="text" id="booking-vehicle-number" class="input-field" placeholder="e.g. KA-01-AB-1234"
+          value="KA-01-AB-1234" />
+      </div>
+
+      <!-- Date Picker -->
+      <div class="booking-section">
+        <div class="booking-section-title">Select Reservation Date</div>
+        <div class="date-chips" id="date-chips"></div>
+      </div>
+
+      <!-- Start Time Slots -->
+      <div class="booking-section">
+        <div class="booking-section-title">Select Start Time</div>
+        <div class="time-grid" id="time-slots"></div>
+      </div>
+
+      <!-- Duration -->
+      <div class="booking-section">
+        <div class="booking-section-title">Parking Duration</div>
+        <div class="duration-row">
+          <div class="duration-btn" onclick="app.changeDuration(-1)">−</div>
+          <div style="text-align:center;">
+            <div class="duration-val" id="duration-val">2</div>
+            <div class="duration-label">hours</div>
+          </div>
+          <div class="duration-btn" onclick="app.changeDuration(1)">+</div>
+        </div>
+      </div>
+
+      <!-- Server Pricing Summary -->
+      <div class="booking-section">
+        <div class="booking-section-title">Price Breakdown</div>
+        <div class="summary-card">
+          <div class="summary-row"><span class="summary-row-label">Base hourly rate</span><span class="summary-row-val"
+              id="s-rate">₹25/hr</span></div>
+          <div class="summary-row"><span class="summary-row-label">Selected duration</span><span class="summary-row-val"
+              id="s-duration">2 hrs</span></div>
+          <div class="summary-row"><span class="summary-row-label">Platform service fee</span><span
+              class="summary-row-val">₹5</span></div>
+          <div class="summary-row"><span class="summary-row-label">Promo discount (PARK20)</span><span
+              class="summary-row-val" style="color:var(--green-400);" id="s-discount">−₹10</span></div>
+          <div class="summary-row summary-total"><span class="summary-row-label">Total Payable</span><span
+              class="summary-row-val" id="s-total">₹45</span></div>
+        </div>
+      </div>
+
+      <div style="padding:0 20px 24px;">
+        <button class="btn-primary" onclick="app.confirmBooking()">
+          <svg viewBox="0 0 24 24">
+            <path d="M20 6L9 17l-5-5" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
+              stroke="white" />
+          </svg>
+          Confirm &amp; Pay &nbsp;·&nbsp; <span id="confirm-total">₹45</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- =============================================
+       5. CONFIRMATION SCREEN
+  ============================================= -->
+    <div id="confirm-screen" class="screen">
+      <div class="confirm-screen">
+        <div class="success-icon-wrap float">
+          <svg viewBox="0 0 24 24">
+            <path d="M20 6L9 17l-5-5" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" />
+          </svg>
+        </div>
+        <h2 class="success-title">Booking Confirmed! 🎉</h2>
+        <p class="success-sub">Your parking spot is securely reserved in the database.<br>Scan this QR code at the
+          entrance boom barrier.</p>
+
+        <!-- Verified Real QR Code -->
+        <div class="qr-code-box">
+          <img id="conf-qr-img" src="" alt="Verified Gate Pass QR Code" />
+        </div>
+
+        <div class="booking-ref">Booking Reference<br><span id="booking-ref-num">PS-2026-A81K</span></div>
+
+        <div class="confirm-details">
+          <div class="summary-row"><span class="summary-row-label">Parking Facility</span><span class="summary-row-val"
+              id="conf-park">Forum Mall</span></div>
+          <div class="summary-row"><span class="summary-row-label">Allocated Bay</span><span class="summary-row-val"
+              id="conf-spot" style="color:var(--green-400);font-weight:700;">Level 2, Spot A-14</span></div>
+          <div class="summary-row"><span class="summary-row-label">Date</span><span class="summary-row-val"
+              id="conf-date">Today</span></div>
+          <div class="summary-row"><span class="summary-row-label">Start Time</span><span class="summary-row-val"
+              id="conf-time">3:00 PM</span></div>
+          <div class="summary-row"><span class="summary-row-label">Duration</span><span class="summary-row-val"
+              id="conf-dur">2 hours</span></div>
+          <div class="summary-row summary-total"
+            style="border-top:1px solid rgba(255,255,255,0.06);padding-top:10px;margin-top:4px;">
+            <span class="summary-row-label">Amount Paid</span><span class="summary-row-val" id="conf-amt">₹45</span>
+          </div>
+        </div>
+
+        <button class="btn-primary" style="width:100%;margin-bottom:10px;" onclick="navigateTo('bookings')">View My
+          Bookings</button>
+        <button class="btn-secondary" onclick="navigateTo('home')">Back to Home</button>
+      </div>
+    </div>
+
+    <!-- =============================================
+       6. BOOKINGS SCREEN
+  ============================================= -->
+    <div id="bookings-screen" class="screen">
+      <div class="app-header">
+        <div>
+          <div style="font-size:13px;color:var(--text-secondary);font-weight:500;">Reservation History</div>
+          <div style="font-size:20px;font-weight:800;letter-spacing:-0.5px;">My Bookings</div>
+        </div>
+        <div class="notif-badge" onclick="app.loadMyBookings()">
+          <svg viewBox="0 0 24 24">
+            <path d="M23 4v6h-6M1 20v-6h6M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+          </svg>
+        </div>
+      </div>
+
+      <!-- Tabs -->
+      <div class="tabs">
+        <div class="tab active" id="tab-upcoming" onclick="switchTab('upcoming')">Upcoming</div>
+        <div class="tab" id="tab-previous" onclick="switchTab('previous')">Previous</div>
+        <div class="tab" id="tab-cancelled" onclick="switchTab('cancelled')">Cancelled</div>
+      </div>
+
+      <!-- Tab Panels -->
+      <div id="bookings-upcoming">
+        <div class="empty-state">
+          <div class="loading-spinner"></div>
+        </div>
+      </div>
+      <div id="bookings-previous" style="display:none;">
+        <div class="empty-state">
+          <div class="loading-spinner"></div>
+        </div>
+      </div>
+      <div id="bookings-cancelled" style="display:none;">
+        <div class="empty-state">
+          <div class="loading-spinner"></div>
+        </div>
+      </div>
+      <div style="height:20px;"></div>
+    </div>
+
+    <!-- =============================================
+       7. PROFILE SCREEN
+  ============================================= -->
+    <div id="profile-screen" class="screen">
+      <div class="profile-hero">
+        <div class="profile-avatar-wrap">
+          <div class="profile-avatar header-avatar" onclick="app.openEditProfileModal()">AR</div>
+          <div class="profile-edit-badge" onclick="app.openEditProfileModal()">
+            <svg viewBox="0 0 24 24">
+              <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+              <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" stroke-linecap="round"
+                stroke-linejoin="round" />
+            </svg>
+          </div>
+        </div>
+        <div class="profile-name" id="profile-name-display">Alex Rodrigues</div>
+        <div class="profile-role-badge" id="profile-role-badge">USER</div>
+        <div class="profile-email" id="profile-email-display">user@parkspot.com · +91 98765 43210</div>
+
+        <!-- Stats -->
+        <div class="profile-stats">
+          <div class="profile-stat">
+            <div class="profile-stat-val" id="prof-stat-bookings">4</div>
+            <div class="profile-stat-label">Bookings</div>
+          </div>
+          <div class="profile-stat">
+            <div class="profile-stat-val">1</div>
+            <div class="profile-stat-label">Vehicles</div>
+          </div>
+          <div class="profile-stat">
+            <div class="profile-stat-val" id="prof-stat-saved">3</div>
+            <div class="profile-stat-label">Saved</div>
+          </div>
+          <div class="profile-stat">
+            <div class="profile-stat-val">4.9</div>
+            <div class="profile-stat-label">Rating</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Menu List -->
+      <div class="menu-list">
+        <!-- Admin Menu (Shown for admin) -->
+        <div id="admin-menu-item" style="display:none;margin-bottom:14px;">
+          <div class="menu-card" style="border-color:rgba(34,197,94,0.4);background:rgba(34,197,94,0.06);">
+            <div class="menu-item" onclick="admin.openDashboard()">
+              <div class="menu-icon"><svg viewBox="0 0 24 24">
+                  <rect x="3" y="3" width="7" height="7" />
+                  <rect x="14" y="3" width="7" height="7" />
+                  <rect x="14" y="14" width="7" height="7" />
+                  <rect x="3" y="14" width="7" height="7" />
+                </svg></div>
+              <span class="menu-label" style="color:var(--green-400);font-weight:700;">Admin Management Dashboard</span>
+              <div class="menu-arrow"><svg viewBox="0 0 24 24">
+                  <polyline points="9 18 15 12 9 6" />
+                </svg></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Owner Menu (Shown for parking_owner / admin) -->
+        <div id="owner-menu-item" style="display:none;margin-bottom:14px;">
+          <div class="menu-card" style="border-color:rgba(245,158,11,0.4);">
+            <div class="menu-item" onclick="admin.openAddParkingModal()">
+              <div class="menu-icon amber"><svg viewBox="0 0 24 24">
+                  <circle cx="12" cy="12" r="10" />
+                  <line x1="12" y1="8" x2="12" y2="16" />
+                  <line x1="8" y1="12" x2="16" y2="12" />
+                </svg></div>
+              <span class="menu-label" style="color:#fbbf24;font-weight:700;">+ List New Parking Facility</span>
+              <div class="menu-arrow"><svg viewBox="0 0 24 24">
+                  <polyline points="9 18 15 12 9 6" />
+                </svg></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="menu-group-title">Account</div>
+        <div class="menu-card">
+          <div class="menu-item" onclick="app.openEditProfileModal()">
+            <div class="menu-icon"><svg viewBox="0 0 24 24">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                <circle cx="12" cy="7" r="4" />
+              </svg></div>
+            <span class="menu-label">Personal Information</span>
+            <div class="menu-arrow"><svg viewBox="0 0 24 24">
+                <polyline points="9 18 15 12 9 6" />
+              </svg></div>
+          </div>
+          <div class="menu-item" onclick="navigateTo('explore')">
+            <div class="menu-icon"><svg viewBox="0 0 24 24">
+                <path
+                  d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+              </svg></div>
+            <span class="menu-label">Saved Parking Spots</span>
+            <div class="menu-badge-count" id="saved-badge-count">3</div>
+            <div class="menu-arrow"><svg viewBox="0 0 24 24">
+                <polyline points="9 18 15 12 9 6" />
+              </svg></div>
+          </div>
+          <div class="menu-item" onclick="auth.openAuthModal()">
+            <div class="menu-icon blue"><svg viewBox="0 0 24 24">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                <circle cx="8.5" cy="7" r="4" />
+                <line x1="20" y1="8" x2="20" y2="14" />
+                <line x1="23" y1="11" x2="17" y2="11" />
+              </svg></div>
+            <span class="menu-label">Switch Account / Login</span>
+            <div class="menu-arrow"><svg viewBox="0 0 24 24">
+                <polyline points="9 18 15 12 9 6" />
+              </svg></div>
+          </div>
+        </div>
+
+        <div class="menu-group-title">Preferences</div>
+        <div class="menu-card">
+          <div class="menu-item">
+            <div class="menu-icon"><svg viewBox="0 0 24 24">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0" stroke-linecap="round"
+                  stroke-linejoin="round" />
+              </svg></div>
+            <span class="menu-label">Push Notifications</span>
+            <div class="toggle on" onclick="toggleSwitch(this)"></div>
+          </div>
+          <div class="menu-item">
+            <div class="menu-icon"><svg viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="3" />
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14" />
+              </svg></div>
+            <span class="menu-label">Location Services</span>
+            <div class="toggle on" onclick="toggleSwitch(this)"></div>
+          </div>
+        </div>
+
+        <div class="menu-group-title">System &amp; Session</div>
+        <div class="menu-card">
+          <div class="menu-item" onclick="auth.logout()">
+            <div class="menu-icon red"><svg viewBox="0 0 24 24">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
+              </svg></div>
+            <span class="menu-label" style="color:#f87171;">Sign Out</span>
+          </div>
+        </div>
+        <div style="text-align:center;padding:10px 0 6px;color:var(--text-muted);font-size:11px;">ParkSpot Full-Stack
+          Edition · Connected to Live MongoDB</div>
+      </div>
+    </div>
+
+    <!-- =============================================
+       BOTTOM NAVIGATION BAR
+  ============================================= -->
+    <nav id="bottom-nav">
+      <div class="nav-item active" id="nav-home" onclick="navigateTo('home')">
+        <div class="nav-icon"><svg viewBox="0 0 24 24" stroke="currentColor">
+            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" stroke-linecap="round" stroke-linejoin="round" />
+            <polyline points="9 22 9 12 15 12 15 22" stroke-linecap="round" stroke-linejoin="round" />
+          </svg></div>
+        <span class="nav-label">Home</span>
+        <div class="nav-dot"></div>
+      </div>
+      <div class="nav-item" id="nav-explore" onclick="navigateTo('explore')">
+        <div class="nav-icon"><svg viewBox="0 0 24 24" stroke="currentColor">
+            <circle cx="11" cy="11" r="8" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" stroke-linecap="round" />
+          </svg></div>
+        <span class="nav-label">Explore</span>
+        <div class="nav-dot"></div>
+      </div>
+      <div class="nav-item" id="nav-bookings" onclick="navigateTo('bookings')">
+        <div class="nav-icon"><svg viewBox="0 0 24 24" stroke="currentColor">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+            <line x1="16" y1="2" x2="16" y2="6" stroke-linecap="round" />
+            <line x1="8" y1="2" x2="8" y2="6" stroke-linecap="round" />
+            <line x1="3" y1="10" x2="21" y2="10" stroke-linecap="round" />
+          </svg></div>
+        <span class="nav-label">Bookings</span>
+        <div class="nav-dot"></div>
+      </div>
+      <div class="nav-item" id="nav-profile" onclick="navigateTo('profile')">
+        <div class="nav-icon"><svg viewBox="0 0 24 24" stroke="currentColor">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" stroke-linecap="round" stroke-linejoin="round" />
+            <circle cx="12" cy="7" r="4" />
+          </svg></div>
+        <span class="nav-label">Profile</span>
+        <div class="nav-dot"></div>
+      </div>
+    </nav>
+
+  </div>
+
+  <!-- =============================================
+     MODAL 1: AUTHENTICATION (LOGIN / REGISTER)
+============================================= -->
+  <div class="modal-backdrop" id="auth-modal">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div class="modal-title">Account Access</div>
+        <div class="modal-close" onclick="auth.closeAuthModal()">✕</div>
+      </div>
+
+      <!-- Quick Demo Accounts One-Click Bar -->
+      <div class="demo-accounts">
+        <div class="demo-title">⚡ One-Click Demo Logins</div>
+        <div class="demo-chips">
+          <div class="demo-chip" onclick="auth.quickLogin('user')">User (Alex)</div>
+          <div class="demo-chip" onclick="auth.quickLogin('owner')">Parking Owner</div>
+          <div class="demo-chip" onclick="auth.quickLogin('admin')">Admin</div>
+        </div>
+      </div>
+
+      <!-- Tab switcher -->
+      <div class="tabs" style="padding:0;margin-bottom:16px;">
+        <div class="tab active" id="tab-btn-login" onclick="auth.switchAuthTab('login')">Sign In</div>
+        <div class="tab" id="tab-btn-register" onclick="auth.switchAuthTab('register')">Register</div>
+      </div>
+
+      <!-- Sign In Form -->
+      <div id="login-form-pane">
+        <form
+          onsubmit="event.preventDefault(); auth.login(document.getElementById('login-email').value, document.getElementById('login-password').value);">
+          <div class="form-group">
+            <label class="form-label">Email Address</label>
+            <input type="email" id="login-email" class="input-field" placeholder="name@example.com"
+              value="user@parkspot.com" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Password</label>
+            <input type="password" id="login-password" class="input-field" placeholder="••••••••" value="password123"
+              required />
+          </div>
+          <button type="submit" class="btn-primary" style="margin-top:16px;">Sign In to ParkSpot</button>
+        </form>
+      </div>
+
+      <!-- Register Form -->
+      <div id="register-form-pane" style="display:none;">
+        <form onsubmit="event.preventDefault(); auth.register({
+        name: document.getElementById('reg-name').value,
+        email: document.getElementById('reg-email').value,
+        phone: document.getElementById('reg-phone').value,
+        password: document.getElementById('reg-password').value,
+        vehicleNumber: document.getElementById('reg-veh').value,
+        role: document.getElementById('reg-role').value
+      });">
+          <div class="form-group">
+            <label class="form-label">Full Name</label>
+            <input type="text" id="reg-name" class="input-field" placeholder="Alex Rodrigues" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Email Address</label>
+            <input type="email" id="reg-email" class="input-field" placeholder="alex@example.com" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Phone Number</label>
+            <input type="tel" id="reg-phone" class="input-field" placeholder="+91 98765 43210" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Vehicle Registration Number</label>
+            <input type="text" id="reg-veh" class="input-field" placeholder="KA-05-AB-1234" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Account Role</label>
+            <select id="reg-role" class="input-field">
+              <option value="user">Driver / Customer (User)</option>
+              <option value="parking_owner">Parking Lot Owner</option>
+            </sselect>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Password (Min 6 chars)</label>
+            <input type="password" id="reg-password" class="input-field" placeholder="••••••••" required />
+          </div>
+          <button type="submit" class="btn-primary" style="margin-top:16px;">Create My Account</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- =============================================
+     MODAL 2: EDIT PROFILE
+============================================= -->
+  <div class="modal-backdrop" id="edit-profile-modal">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div class="modal-title">Edit Profile Information</div>
+        <div class="modal-close" onclick="app.closeEditProfileModal()">✕</div>
+      </div>
+      <form onsubmit="app.handleProfileUpdate(event)">
+        <div class="form-group">
+          <label class="form-label">Full Name</label>
+          <input type="text" id="edit-name" class="input-field" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Phone Number</label>
+          <input type="tel" id="edit-phone" class="input-field" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Default Vehicle Number</label>
+          <input type="text" id="edit-veh-num" class="input-field" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Vehicle Type</label>
+          <select id="edit-veh-type" class="input-field">
+            <option value="car">Car / Sedan / Hatchback</option>
+            <option value="bike">Two-Wheeler / Bike</option>
+            <option value="truck">SUV / Van</option>
+          </select>
+        </div>
+        <button type="submit" class="btn-primary" style="margin-top:16px;">Save Changes</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- =============================================
+     MODAL 3: SHOW GATE PASS QR
+============================================= -->
+  <div class="modal-backdrop" id="qr-modal">
+    <div class="modal-sheet" style="text-align:center;">
+      <div class="modal-header">
+        <div class="modal-title">Gate Pass QR Code</div>
+        <div class="modal-close" onclick="app.closeQRModal()">✕</div>
+      </div>
+      <p style="font-size:12px;color:var(--text-secondary);margin-bottom:16px;">Present this digital pass at the
+        entrance scanner.</p>
+      <div class="qr-code-box" style="margin-left:auto;margin-right:auto;width:180px;">
+        <img id="modal-qr-img" src="" alt="QR Gate Pass" />
+      </div>
+      <div class="booking-ref" style="margin-top:14px;">Reference: <span id="modal-qr-ref">PS-2026-A81K</span></div>
+      <div id="modal-qr-details" style="font-size:13px;color:var(--text-secondary);margin-bottom:20px;"></div>
+      <button class="btn-primary" onclick="app.closeQRModal()">Done</button>
+    </div>
+  </div>
+
+  <!-- =============================================
+     MODAL 4: ADD REVIEW & RATING
+============================================= -->
+  <div class="modal-backdrop" id="review-modal">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div class="modal-title">Rate &amp; Review Parking</div>
+        <div class="modal-close" onclick="app.closeReviewModal()">✕</div>
+      </div>
+      <div class="star-rating" style="justify-content:center;margin:12px 0;">
+        <span id="star-1" class="active" onclick="app.setReviewRating(1)">★</span>
+        <span id="star-2" class="active" onclick="app.setReviewRating(2)">★</span>
+        <span id="star-3" class="active" onclick="app.setReviewRating(3)">★</span>
+        <span id="star-4" class="active" onclick="app.setReviewRating(4)">★</span>
+        <span id="star-5" class="active" onclick="app.setReviewRating(5)">★</span>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Your Experience Feedback</label>
+        <textarea id="review-comment" class="input-field" rows="3"
+          placeholder="Tell us about the security, lighting, and ease of parking..." style="resize:none;"
+          required></textarea>
+      </div>
+      <button class="btn-primary" onclick="app.submitReview()">Submit Verified Review</button>
+    </div>
+  </div>
+
+  <!-- =============================================
+     MODAL 5: ADMIN DASHBOARD PANEL
+============================================= -->
+  <div class="modal-backdrop" id="admin-modal">
+    <div class="modal-sheet" style="max-height:92vh;">
+      <div class="modal-header">
+        <div class="modal-title">🛡️ Admin Control Dashboard</div>
+        <div class="modal-close" onclick="admin.closeDashboard()">✕</div>
+      </div>
+
+      <!-- Admin Navigation Tabs -->
+      <div class="tabs" style="padding:0;margin-bottom:16px;">
+        <div class="tab active" id="admin-nav-metrics" onclick="admin.switchAdminTab('metrics')">Metrics</div>
+        <div class="tab" id="admin-nav-parkings" onclick="admin.switchAdminTab('parkings')">Spots</div>
+        <div class="tab" id="admin-nav-users" onclick="admin.switchAdminTab('users')">Users</div>
+        <div class="tab" id="admin-nav-bookings" onclick="admin.switchAdminTab('bookings')">Bookings</div>
+      </div>
+
+      <!-- Metrics Pane -->
+      <div id="admin-tab-metrics">
+        <div class="admin-metrics-grid">
+          <div class="admin-metric-card">
+            <div class="admin-metric-val" id="metric-revenue">₹0</div>
+            <div class="admin-metric-label">Total Revenue</div>
+          </div>
+          <div class="admin-metric-card">
+            <div class="admin-metric-val" id="metric-bookings">0</div>
+            <div class="admin-metric-label">Total Bookings</div>
+          </div>
+          <div class="admin-metric-card">
+            <div class="admin-metric-val" id="metric-parkings">0</div>
+            <div class="admin-metric-label">Active Spots</div>
+          </div>
+          <div class="admin-metric-card">
+            <div class="admin-metric-val" id="metric-users">0</div>
+            <div class="admin-metric-label">Registered Users</div>
+          </div>
+        </div>
+        <div class="section-title" style="margin-bottom:8px;font-size:14px;">Recent System Bookings</div>
+        <div id="admin-recent-bookings" style="margin-bottom:16px;"></div>
+      </div>
+
+      <!-- Parking Spots Moderation Pane -->
+      <div id="admin-tab-parkings" style="display:none;">
+        <div class="table-responsive">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>Facility</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="admin-parkings-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Users Management Pane -->
+      <div id="admin-tab-users" style="display:none;">
+        <div class="table-responsive">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>User</th>
+                <th>Role</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="admin-users-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- All Bookings Pane -->
+      <div id="admin-tab-bookings" style="display:none;">
+        <div class="table-responsive">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>Ref / Spot</th>
+                <th>Customer</th>
+                <th>Status</th>
+                <th>Paid</th>
+              </tr>
+            </thead>
+            <tbody id="admin-bookings-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =============================================
+     MODAL 6: OWNER ADD PARKING SPOT
+============================================= -->
+  <div class="modal-backdrop" id="add-parking-modal">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div class="modal-title">List New Parking Facility</div>
+        <div class="modal-close" onclick="admin.closeAddParkingModal()">✕</div>
+      </div>
+      <form onsubmit="admin.handleAddParkingSubmit(event)">
+        <div class="form-group">
+          <label class="form-label">Facility Name</label>
+          <input type="text" id="new-park-name" class="input-field" placeholder="e.g. Phoenix Marketcity Parking"
+            required />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Full Address</label>
+          <input type="text" id="new-park-addr" class="input-field" placeholder="e.g. Whitefield Main Rd, Bengaluru"
+            required />
+        </div>
+        <div class="form-group">
+          <label class="form-label">City</label>
+          <input type="text" id="new-park-city" class="input-field" value="Bengaluru" required />
+        </div>
+        <div style="display:flex;gap:10px;">
+          <div class="form-group" style="flex:1;">
+            <label class="form-label">Price / hr (₹)</label>
+            <input type="number" id="new-park-price" class="input-field" value="30" min="1" required />
+          </div>
+          <div class="form-group" style="flex:1;">
+            <label class="form-label">Total Bays</label>
+            <input type="number" id="new-park-spaces" class="input-field" value="50" min="1" required />
+          </div>
+        </div>
+        <div style="display:flex;gap:10px;">
+          <div class="form-group" style="flex:1;">
+            <label class="form-label">Latitude</label>
+            <input type="number" step="0.0001" id="new-park-lat" class="input-field" value="12.9352" />
+          </div>
+          <div class="form-group" style="flex:1;">
+            <label class="form-label">Longitude</label>
+            <input type="number" step="0.0001" id="new-park-lon" class="input-field" value="77.6245" />
+          </div>
+        </div>
+        <button type="submit" class="btn-primary" style="margin-top:16px;">Submit for Verification</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Global Toast Container -->
+  <div class="toast" id="toast">
+    <svg viewBox="0 0 24 24">
+      <path d="M20 6L9 17l-5-5" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" />
+    </svg>
+    <span id="toast-msg">Success</span>
+  </div>
+
+  <!-- Leaflet Maps Script -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+  <!-- ParkSpot Application Modules -->
+  <script src="js/api.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/map.js"></script>
+  <script src="js/admin.js"></script>
+  <script src="js/app.js"></script>
+</body>
+
+</html>
